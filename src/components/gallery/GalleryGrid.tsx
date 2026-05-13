@@ -26,7 +26,7 @@ export function GalleryGrid({
   currentPage = 1
 }: GalleryGridProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [likedPhotos, setLikedPhotos] = useState<Set<string>>(new Set());
+  const [likedPhotos, setLikedPhotos] = useState<string[]>([]);
 
   const { displayedPhotos, totalPhotos, hasMore } = useGalleryFilter({
     selectedTags,
@@ -36,15 +36,9 @@ export function GalleryGrid({
   });
 
   const toggleLike = (photoId: string) => {
-    setLikedPhotos(prev => {
-      const newLiked = new Set(prev);
-      if (newLiked.has(photoId)) {
-        newLiked.delete(photoId);
-      } else {
-        newLiked.add(photoId);
-      }
-      return newLiked;
-    });
+    setLikedPhotos(prev =>
+      prev.includes(photoId) ? prev.filter(id => id !== photoId) : [...prev, photoId]
+    );
   };
 
   return (
@@ -90,12 +84,12 @@ export function GalleryGrid({
                 <button
                   onClick={() => toggleLike(photo.id)}
                   className={`p-2 rounded-full backdrop-blur-sm transition-colors ${
-                    likedPhotos.has(photo.id)
+                    likedPhotos.includes(photo.id)
                       ? 'bg-red-500 text-white'
                       : 'bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
                   }`}
                 >
-                  <Heart className={`h-4 w-4 ${likedPhotos.has(photo.id) ? 'fill-current' : ''}`} />
+                  <Heart className={`h-4 w-4 ${likedPhotos.includes(photo.id) ? 'fill-current' : ''}`} />
                 </button>
                 <button className="p-2 rounded-full bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors">
                   <Download className="h-4 w-4" />
@@ -135,7 +129,7 @@ export function GalleryGrid({
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1">
                     <Heart className="h-4 w-4" />
-                    {photo.likes + (likedPhotos.has(photo.id) ? 1 : 0)}
+                    {photo.likes + (likedPhotos.includes(photo.id) ? 1 : 0)}
                   </span>
                   <span className="flex items-center gap-1">
                     <Eye className="h-4 w-4" />
