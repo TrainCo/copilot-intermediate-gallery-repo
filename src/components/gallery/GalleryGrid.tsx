@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Heart, Download, Share2, Eye, Tag } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Photo, mockPhotos } from '@/lib/mock-photo-data';
+import { Photo } from '@/lib/mock-photo-data';
+import { useGalleryFilter } from '@/hooks/useGalleryFilter';
 
 interface GalleryGridProps {
   limit?: number;
@@ -25,42 +26,19 @@ export function GalleryGrid({
   currentPage = 1
 }: GalleryGridProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [likedPhotos, setLikedPhotos] = useState<Set<string>>(new Set());
+  const [likedPhotos, setLikedPhotos] = useState<string[]>([]);
 
-  // Filter photos based on selected tags and search query
-  const filteredPhotos = mockPhotos.filter(photo => {
-    // Filter by tags
-    const matchesTags = selectedTags.length === 0 || 
-      selectedTags.some(tag => photo.tags.includes(tag.toLowerCase()));
-    
-    // Filter by search query
-    const matchesSearch = searchQuery === "" ||
-      photo.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      photo.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (photo.photographer && photo.photographer.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    return matchesTags && matchesSearch;
+  const { displayedPhotos, totalPhotos, hasMore } = useGalleryFilter({
+    selectedTags,
+    searchQuery,
+    currentPage: currentPage ?? 1,
+    limit,
   });
 
-  // Calculate pagination
-  const totalPhotos = filteredPhotos.length;
-  const photosPerPage = limit;
-  const totalPages = Math.ceil(totalPhotos / photosPerPage);
-  const startIndex = 0;
-  const endIndex = currentPage * photosPerPage;
-  const displayedPhotos = filteredPhotos.slice(startIndex, endIndex);
-  const hasMore = endIndex < totalPhotos;
-
   const toggleLike = (photoId: string) => {
-    setLikedPhotos(prev => {
-      const newLiked = new Set(prev);
-      if (newLiked.has(photoId)) {
-        newLiked.delete(photoId);
-      } else {
-        newLiked.add(photoId);
-      }
-      return newLiked;
-    });
+    setLikedPhotos(prev =>
+      prev.includes(photoId) ? prev.filter(id => id !== photoId) : [...prev, photoId]
+    );
   };
 
   return (
@@ -106,12 +84,12 @@ export function GalleryGrid({
                 <button
                   onClick={() => toggleLike(photo.id)}
                   className={`p-2 rounded-full backdrop-blur-sm transition-colors ${
-                    likedPhotos.has(photo.id)
+                    likedPhotos.includes(photo.id)
                       ? 'bg-red-500 text-white'
                       : 'bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
                   }`}
                 >
-                  <Heart className={`h-4 w-4 ${likedPhotos.has(photo.id) ? 'fill-current' : ''}`} />
+                  <Heart className={`h-4 w-4 ${likedPhotos.includes(photo.id) ? 'fill-current' : ''}`} />
                 </button>
                 <button className="p-2 rounded-full bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-sm transition-colors">
                   <Download className="h-4 w-4" />
@@ -151,7 +129,7 @@ export function GalleryGrid({
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1">
                     <Heart className="h-4 w-4" />
-                    {photo.likes + (likedPhotos.has(photo.id) ? 1 : 0)}
+                    {photo.likes + (likedPhotos.includes(photo.id) ? 1 : 0)}
                   </span>
                   <span className="flex items-center gap-1">
                     <Eye className="h-4 w-4" />
